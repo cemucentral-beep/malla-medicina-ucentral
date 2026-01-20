@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Medicina UCEN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+--bg:#faf8ff;
+--card:#ffffff;
+--primary:#cdb4db;
+--secondary:#ffc8dd;
+--approved:#bde0fe;
+--locked:#e5e5e5;
+--progress-bg:#e6e6e6;
+--progress-fill:#8ecae6;
+--text:#333;
+--lic-bg:#fff1b6;
+--lic-border:#f4c430;
+}
+
+body{
+margin:0;
+font-family:'Inter', sans-serif;
+background:var(--bg);
+color:var(--text);
+}
+
+h1{
+text-align:center;
+padding:20px 20px 10px;
+margin:0;
+}
+
+.progress-wrapper{
+max-width:1400px;
+margin:0 auto 20px;
+padding:0 20px;
+}
+
+.progress-label{
+font-size:0.9rem;
+margin-bottom:6px;
+}
+
+.progress-bar{
+width:100%;
+height:14px;
+background:var(--progress-bg);
+border-radius:7px;
+overflow:hidden;
+}
+
+.progress-fill{
+height:100%;
+width:0%;
+background:var(--progress-fill);
+transition:width .3s ease;
+}
+
+.container{
+display:flex;
+gap:14px;
+padding:20px;
+overflow-x:auto;
+}
+
+.semester{
+min-width:240px;
+background:var(--card);
+border-radius:14px;
+padding:12px;
+box-shadow:0 4px 10px rgba(0,0,0,.05);
+}
+
+.semester h2{
+text-align:center;
+font-size:0.9rem;
+margin-bottom:4px;
+background:var(--primary);
+padding:6px;
+border-radius:8px;
+}
+
+.semester h3{
+text-align:center;
+font-size:0.75rem;
+margin-bottom:8px;
+color:#555;
+}
+
+.course{
+background:var(--secondary);
+padding:9px;
+margin-bottom:7px;
+border-radius:9px;
+cursor:pointer;
+font-size:0.75rem;
+transition:.2s;
+}
+
+.course:hover{ transform:scale(1.02); }
+
+.course.approved{
+background:var(--approved);
+text-decoration:line-through;
+}
+
+.course.locked{
+background:var(--locked);
+cursor:not-allowed;
+color:#777;
+}
+
+.course.locked::after{
+content:attr(data-tooltip);
+position:absolute;
+left:105%;
+top:50%;
+transform:translateY(-50%);
+background:#333;
+color:#fff;
+font-size:0.65rem;
+padding:6px;
+border-radius:6px;
+white-space:nowrap;
+opacity:0;
+}
+
+.course.locked:hover::after{ opacity:1; }
+
+.licenciatura{
+background:var(--lic-bg);
+border:2px dashed var(--lic-border);
+padding:10px;
+border-radius:10px;
+font-size:0.8rem;
+text-align:center;
+font-weight:600;
+margin-bottom:8px;
+}
+
+.licenciatura.locked{ opacity:.5; }
+</style>
+</head>
+
+<body>
+
+<h1>🩺 Malla Curricular Medicina – Universidad Central</h1>
+
+<div class="progress-wrapper">
+<div class="progress-label">
+Progreso total de la carrera: <strong><span id="progress-text">0%</span></strong>
+</div>
+<div class="progress-bar">
+<div class="progress-fill" id="progress-fill"></div>
+</div>
+</div>
+
+<div class="container" id="grid"></div>
+
+<script>
+/* ================== SEMESTRES ================== */
+const semesters = [
+{year:1, sem:1, courses:[
+{id:"intro",name:"Introducción a la Profesión Médica",req:[]},
+{id:"anat1",name:"Anatomía I",req:[]},
+{id:"bio",name:"Biología Celular y Genética",req:[]},
+{id:"quim",name:"Química",req:[]},
+{id:"mate",name:"Matemáticas y Física Aplicada a la Medicina",req:[]},
+{id:"comunicacion",name:"Comunicación Efectiva",req:[]},
+{id:"ing1",name:"Inglés I",req:[]}
+]},
+{year:1, sem:2, courses:[
+{id:"anat2",name:"Anatomía II",req:["anat1"]},
+{id:"histo",name:"Histología y Embriología",req:["bio"]},
+{id:"bioq",name:"Bioquímica",req:["quim"]},
+{id:"socio",name:"Socioantropología",req:[]},
+{id:"habilidades",name:"Habilidades y Trabajo en Equipo",req:[]},
+{id:"ing2",name:"Inglés II",req:["ing1"]}
+]},
+{year:2, sem:3, courses:[
+{id:"fisio1",name:"Fisiología I",req:["anat2","bioq"]},
+{id:"inmu",name:"Inmunología",req:["histo"]},
+{id:"cpc",name:"Cuidados y Procedimientos Clínicos",req:["anat2"]},
+{id:"bioest",name:"Bioestadística",req:["mate"]},
+{id:"psico",name:"Psicología de la Salud",req:[]},
+{id:"ing3",name:"Inglés III",req:["ing2"]}
+]},
+{year:2, sem:4, courses:[
+{id:"semio1",name:"Semiología I",req:["fisio1","psico"]},
+{id:"fisio2",name:"Fisiología II",req:["fisio1"]},
+{id:"micro",name:"Microbiología y Agentes Infecciosos",req:["inmu"]},
+{id:"epi",name:"Epidemiología",req:["bioest"]},
+{id:"ing4",name:"Inglés IV",req:["ing3"]}
+]},
+{year:3, sem:5, courses:[
+{id:"semio2",name:"Semiología II",req:["semio1"]},
+{id:"fisPat1",name:"Fisiopatología Clínica I",req:["fisio2"]},
+{id:"farmaco",name:"Farmacología General",req:["bioq"]},
+{id:"agClin",name:"Agentes Infecciosos en Clínica",req:["micro"]},
+{id:"saludPub",name:"Salud Pública",req:["epi"]}
+]},
+{year:3, sem:6, courses:[
+{id:"integrado1",name:"Integrado Clínico Médico-Quirúrgico I",req:["semio2","fisPat1","agClin","farmaco"]},
+{id:"fisPat2",name:"Fisiopatología Clínica II",req:["fisPat1"]},
+{id:"medLegal",name:"Medicina Legal y Tanatología",req:["fisPat1"]},
+{id:"farmClin",name:"Farmacología Clínica",req:["farmaco"]},
+{id:"invest1",name:"Investigación I",req:["saludPub"]}
+]},
+{year:4, sem:7, courses:[
+{id:"integrado2",name:"Integrado Clínico Médico-Quirúrgico II",req:["integrado1"]},
+{id:"neuro",name:"Neurología",req:["integrado1"]},
+{id:"psi",name:"Psiquiatría General",req:["fisPat2"]},
+{id:"mbe",name:"Medicina Basada en Evidencia",req:["invest1"]}
+]},
+{year:4, sem:8, courses:[
+{id:"integrado3",name:"Integrado Clínico Médico-Quirúrgico III",req:["integrado2"]},
+{id:"urg",name:"Medicina de Urgencias",req:["integrado2"]},
+{id:"ger",name:"Geriatría y Gerontología",req:["integrado2"]},
+{id:"invest2",name:"Investigación II",req:["mbe"]}
+]},
+{year:5, sem:9, courses:[
+{id:"gop",name:"Integrado Gineco-Obstetricia-Pediatría I",req:["integrado3"]},
+{id:"esp1",name:"Integrado Especialidades I",req:["integrado3"]},
+{id:"onco",name:"Oncología y Cuidados Paliativos",req:["integrado3"]}
+]},
+{year:5, sem:10, courses:[
+{id:"gop2",name:"Integrado Gineco-Obstetricia-Pediatría II",req:["gop"]},
+{id:"esp2",name:"Integrado Especialidades II",req:["esp1"]},
+{id:"fam",name:"Medicina Familiar y Comunitaria",req:["ger"]}
+]},
+{year:6, sem:11, courses:[
+{id:"internado1",name:"Internado de Medicina",req:["gop2","esp2","fam"]},
+{id:"internado2",name:"Internado de Cirugía",req:["gop2","esp2","fam"]}
+]},
+{year:6, sem:12, courses:[
+{id:"internado3",name:"Internado APS",req:["internado1","internado2"]},
+{id:"internado4",name:"Internado Especialidades",req:["internado1","internado2"]}
+]},
+{year:7, sem:13, courses:[
+{id:"internado5",name:"Internado Ginecología y Obstetricia",req:["internado3","internado4"]},
+{id:"internado6",name:"Internado Pediatría",req:["internado3","internado4"]}
+]},
+{year:7, sem:14, courses:[
+{id:"internado7",name:"Internado Urgencia",req:["internado5","internado6"]},
+{id:"internado8",name:"Internado Electivo",req:["internado5","internado6"]}
+]}
+];
+
+const licenciaturaReq = semesters
+.filter(s=>s.sem<=10)
+.flatMap(s=>s.courses.map(c=>c.id));
+
+let approved = JSON.parse(localStorage.getItem("medicina_ucen")) || [];
+
+function hasLicenciatura(){
+return licenciaturaReq.every(id=>approved.includes(id));
+}
+
+function updateProgress(){
+const total = semesters.flatMap(s=>s.courses).length;
+const percent = Math.round((approved.length/total)*100);
+document.getElementById("progress-fill").style.width = percent+"%";
+document.getElementById("progress-text").textContent = percent+"%";
+}
+
+function render(){
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+
+semesters.forEach(s=>{
+const col=document.createElement("div");
+col.className="semester";
+col.innerHTML=`<h2>Semestre ${s.sem}</h2><h3>Año ${s.year}</h3>`;
+
+if(s.sem===11){
+const lic=document.createElement("div");
+lic.className="licenciatura"+(hasLicenciatura()?"":" locked");
+lic.textContent = hasLicenciatura()
+? "🎓 Licenciatura en Medicina OBTENIDA"
+: "🎓 Licenciatura en Medicina (requiere aprobar hasta 10° semestre)";
+col.appendChild(lic);
+}
+
+s.courses.forEach(c=>{
+const d=document.createElement("div");
+d.className="course";
+d.textContent=c.name;
+
+if(approved.includes(c.id)) d.classList.add("approved");
+else if(!c.req.every(r=>approved.includes(r))){
+d.classList.add("locked");
+d.dataset.tooltip="Falta aprobar: "+c.req.join(", ");
+}
+
+d.onclick=()=>{
+if(d.classList.contains("locked")) return;
+approved.includes(c.id)
+? approved=approved.filter(x=>x!==c.id)
+: approved.push(c.id);
+localStorage.setItem("medicina_ucen",JSON.stringify(approved));
+render();
+};
+
+col.appendChild(d);
+});
+
+grid.appendChild(col);
+});
+
+updateProgress();
+}
+
+render();
+</script>
+</body>
+</html>
